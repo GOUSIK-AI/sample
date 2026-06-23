@@ -20,8 +20,21 @@
             audio.play();
         }
     </script>
+    <style>
+        #stage-wrapper {
+            width: 100%;
+            overflow: hidden;
+        }
+        #stage {
+            width: 1100px;
+            margin: 0 auto;
+            transform-origin: top center;
+        }
+    </style>
 </head>
 <body>
+    <div id="stage-wrapper">
+    <div id="stage">
     <div id="main">
         <div id="error">Please use a modern browser like <a href="https://www.google.com/chrome/">Chrome</a> or <a href="https://www.mozilla.org/firefox/">Firefox</a> to view this page.</div>
         <audio autoplay="autoplay" height="100" width="100" id="myAudio">
@@ -45,6 +58,8 @@
             </div>
             <canvas id="canvas" width="1100" height="680"></canvas>
         </div>
+    </div>
+    </div>
     </div>
 
     <script>
@@ -103,11 +118,36 @@
         var foot = tree.footer;
         var hold = 1;
 
+        // --- Responsive scaling for mobile/desktop ---
+        var DESIGN_WIDTH = 1100;
+        var stage = document.getElementById('stage');
+        var stageWrapper = document.getElementById('stage-wrapper');
+        var currentScale = 1;
+
+        function updateStageScale() {
+            var viewportWidth = window.innerWidth;
+            var pad = 16;
+            var scale = Math.min(1, (viewportWidth - pad) / DESIGN_WIDTH);
+            if (scale <= 0) scale = 0.1;
+            currentScale = scale;
+            stage.style.transform = 'scale(' + scale + ')';
+            var rect = stage.getBoundingClientRect();
+            stageWrapper.style.height = rect.height + 'px';
+        }
+
+        window.addEventListener('resize', updateStageScale);
+        window.addEventListener('orientationchange', updateStageScale);
+        updateStageScale();
+        setTimeout(updateStageScale, 300);
+        setTimeout(updateStageScale, 1500);
+        setTimeout(updateStageScale, 4000);
+        // --- end responsive scaling ---
+
         canvas.click(function(e) {
             playAudio();
             var offset = canvas.offset(), x, y;
-            x = e.pageX - offset.left;
-            y = e.pageY - offset.top;
+            x = (e.pageX - offset.left) / currentScale;
+            y = (e.pageY - offset.top) / currentScale;
             if (seed.hover(x, y)) {
                 hold = 0;
 
@@ -117,8 +157,8 @@
             }
         }).mousemove(function(e) {
             var offset = canvas.offset(), x, y;
-            x = e.pageX - offset.left;
-            y = e.pageY - offset.top;
+            x = (e.pageX - offset.left) / currentScale;
+            y = (e.pageY - offset.top) / currentScale;
             canvas.toggleClass('hand', seed.hover(x, y));
         });
 
