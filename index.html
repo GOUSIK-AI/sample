@@ -4,7 +4,9 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>HBD Nandini 🎉</title>
+
     <link type="text/css" rel="stylesheet" href="file/default.css">
+
     <script type="text/javascript" src="file/jquery.min.js"></script>
     <script type="text/javascript" src="file/jscex.min.js"></script>
     <script type="text/javascript" src="file/jscex-parser.js"></script>
@@ -14,35 +16,29 @@
     <script type="text/javascript" src="file/jscex-async-powerpack.min.js"></script>
     <script type="text/javascript" src="file/function.js" charset="utf-8"></script>
     <script type="text/javascript" src="file/love.js" charset="utf-8"></script>
+
     <script>
         function playAudio() {
             var audio = document.getElementById("myAudio");
             audio.play();
         }
     </script>
-    <style>
-        #stage-wrapper {
-            width: 100%;
-            overflow: hidden;
-            position: relative;
-        }
-        #stage {
-            width: 1100px;
-            position: relative;
-            left: 50%;
-            transform-origin: top center;
-        }
-    </style>
 </head>
 <body>
-    <div id="stage-wrapper">
-    <div id="stage">
     <div id="main">
-        <div id="error">Please use a modern browser like <a href="https://www.google.com/chrome/">Chrome</a> or <a href="https://www.mozilla.org/firefox/">Firefox</a> to view this page.</div>
+        <div id="error">
+            Please use a modern browser like
+            <a href="https://www.google.com/chrome/" target="_blank">Chrome</a>
+            or
+            <a href="https://www.mozilla.org/firefox/" target="_blank">Firefox</a>
+            to view this page.
+        </div>
+
         <audio autoplay="autoplay" height="100" width="100" id="myAudio">
             <source src="aud.mp3" type="audio/mp3" />
             <embed height="100" width="100" src="aud.mp3" />
         </audio>
+
         <div id="wrap">
             <div id="text">
                 <div id="code">
@@ -55,17 +51,17 @@
                     <span class="say">Here's to many more years of friendship! 🥳</span><br>
                 </div>
             </div>
+
             <div id="clock-box">
                 <span id="clock">Bestie status: Confirmed ✅</span>
             </div>
+
             <canvas id="canvas" width="1100" height="680"></canvas>
         </div>
     </div>
-    </div>
-    </div>
 
     <script>
-    (function() {
+    (function () {
         var canvas = $('#canvas');
 
         if (!canvas[0].getContext) {
@@ -73,11 +69,9 @@
             return false;
         }
 
-        var width = canvas.width();
-        var height = canvas.height();
-
-        canvas.attr("width", width);
-        canvas.attr("height", height);
+        // Keep the original drawing size for the tree animation
+        var width = canvas[0].width;
+        var height = canvas[0].height;
 
         var opts = {
             seed: {
@@ -106,62 +100,71 @@
             bloom: {
                 num: 700,
                 width: 1080,
-                height: 650,
+                height: 650
             },
             footer: {
                 width: 1200,
                 height: 5,
-                speed: 10,
+                speed: 10
             }
-        }
+        };
 
         var tree = new Tree(canvas[0], width, height, opts);
         var seed = tree.seed;
         var foot = tree.footer;
         var hold = 1;
 
-        // --- Responsive scaling for mobile/desktop ---
-        var DESIGN_WIDTH = 1100;
-        var stage = document.getElementById('stage');
-        var stageWrapper = document.getElementById('stage-wrapper');
-        var currentScale = 1;
-
-        function updateStageScale() {
-            var viewportWidth = window.innerWidth;
-            var pad = 20;
-            var scale = Math.min(1, (viewportWidth - pad) / DESIGN_WIDTH);
-            if (scale <= 0) scale = 0.1;
-            currentScale = scale;
-            stage.style.transform = 'translateX(-50%) scale(' + scale + ')';
-            var rect = stage.getBoundingClientRect();
-            stageWrapper.style.height = rect.height + 'px';
+        function getCanvasScale() {
+            var rect = canvas[0].getBoundingClientRect();
+            return rect.width / canvas[0].width;
         }
 
-        window.addEventListener('resize', updateStageScale);
-        window.addEventListener('orientationchange', updateStageScale);
-        updateStageScale();
-        setTimeout(updateStageScale, 300);
-        setTimeout(updateStageScale, 1500);
-        setTimeout(updateStageScale, 4000);
-        // --- end responsive scaling ---
+        function getPointerPosition(evt) {
+            var e = evt.originalEvent && evt.originalEvent.touches && evt.originalEvent.touches.length
+                ? evt.originalEvent.touches[0]
+                : evt.originalEvent && evt.originalEvent.changedTouches && evt.originalEvent.changedTouches.length
+                    ? evt.originalEvent.changedTouches[0]
+                    : evt;
+            return {
+                x: e.pageX,
+                y: e.pageY
+            };
+        }
 
-        canvas.click(function(e) {
+        function toCanvasCoords(evt) {
+            var p = getPointerPosition(evt);
+            var offset = canvas.offset();
+            var scale = getCanvasScale();
+            return {
+                x: (p.x - offset.left) / scale,
+                y: (p.y - offset.top) / scale
+            };
+        }
+
+        function startHandler(evt) {
             playAudio();
-            var offset = canvas.offset(), x, y;
-            x = (e.pageX - offset.left) / currentScale;
-            y = (e.pageY - offset.top) / currentScale;
-            if (seed.hover(x, y)) {
-                hold = 0;
+            var pos = toCanvasCoords(evt);
 
-                canvas.unbind("click");
-                canvas.unbind("mousemove");
+            if (seed.hover(pos.x, pos.y)) {
+                hold = 0;
+                canvas.off("click touchstart mousemove touchmove");
                 canvas.removeClass('hand');
             }
-        }).mousemove(function(e) {
-            var offset = canvas.offset(), x, y;
-            x = (e.pageX - offset.left) / currentScale;
-            y = (e.pageY - offset.top) / currentScale;
-            canvas.toggleClass('hand', seed.hover(x, y));
+        }
+
+        function moveHandler(evt) {
+            var pos = toCanvasCoords(evt);
+            canvas.toggleClass('hand', seed.hover(pos.x, pos.y));
+        }
+
+        canvas.on("click touchstart", function (e) {
+            if (e.type === "touchstart") e.preventDefault();
+            startHandler(e);
+        });
+
+        canvas.on("mousemove touchmove", function (e) {
+            if (e.type === "touchmove") e.preventDefault();
+            moveHandler(e);
         });
 
         var seedAnimate = eval(Jscex.compile("async", function () {
